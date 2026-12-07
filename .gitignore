@@ -52,3 +52,7 @@ data/
 
 .flattened-pom.xml
 /.claude/settings.local.json
+
+######################################################################
+# macOS
+.DS_Store
