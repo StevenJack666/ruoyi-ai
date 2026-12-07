@@ -250,6 +250,11 @@ public class ChatServiceFacade implements IChatService {
         MultipartFile[] fileList,
         Long sessionId
     ) {
+        // 挡板
+        if(getMock()){
+            log.info("开启挡板，上传接口走挡板逻辑！");
+            return new ArrayList<>();
+        }
         if (fileList == null || fileList.length == 0) {
             throw new ServiceException("上传的文件列表为空");
         }
