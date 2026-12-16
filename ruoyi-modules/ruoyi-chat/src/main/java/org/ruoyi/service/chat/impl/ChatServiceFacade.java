@@ -238,12 +238,6 @@ public class ChatServiceFacade implements IChatService {
      */
     private static final Semaphore MOCK_SSE_PERMITS = new Semaphore(300);
 
-    /**
-     * 挡板相关配置
-     */
-    private volatile Boolean mockFlag;
-    private volatile long mockFlagExpireAt;
-
     // ChatServiceFacade.java
     // todo 文件上传，应该返回文件列表
     public List<Long> attachSessionFile(
@@ -2192,18 +2186,9 @@ public class ChatServiceFacade implements IChatService {
      * 获取挡板标识
      */
     private boolean getMock(){
-        long now = System.currentTimeMillis();
-        Boolean cached = mockFlag;
-        if (cached != null && now < mockFlagExpireAt) {
-            return cached;
-        }
-
+        // 直接查询数据库，放弃本地缓存
         String config = sysConfigService.selectConfigByKey(SYS_CONFIG_MOCK_KEY);
-        boolean value = StringUtils.isNotEmpty(config) && Boolean.parseBoolean(config);
-
-        mockFlag = value;
-        mockFlagExpireAt = now + 5_000L;
-        return value;
+        return StringUtils.isNotEmpty(config) && Boolean.parseBoolean(config);
     }
 
     /**
