@@ -238,6 +238,11 @@ public class ChatServiceFacade implements IChatService {
      */
     private static final Semaphore MOCK_SSE_PERMITS = new Semaphore(300);
 
+    /**
+     * 挡板睡眠配置key（单位：毫秒）
+     */
+    private static final String SYS_CONFIG_MOCK_SLEEP_KEY = "mock.sleep";
+
     // ChatServiceFacade.java
     // todo 文件上传，应该返回文件列表
     public List<Long> attachSessionFile(
@@ -247,6 +252,7 @@ public class ChatServiceFacade implements IChatService {
         // 挡板
         if(getMock()){
             log.info("开启挡板，上传接口走挡板逻辑！");
+            mockSleep();
             return new ArrayList<>();
         }
         if (fileList == null || fileList.length == 0) {
@@ -296,6 +302,7 @@ public class ChatServiceFacade implements IChatService {
     public SseEmitter sseChat(ChatRequest chatRequest) {
         // 挡板
         if (getMock()) {
+            mockSleep();
             return mockSseChat();
         }
 
@@ -2339,4 +2346,35 @@ public class ChatServiceFacade implements IChatService {
         }
         return emitter;
     }
+
+    /**
+     * 挡板模拟处理耗时
+     * <p>
+     * 睡眠时长从系统参数 {@code mock.sleep} 读取（单位：毫秒），
+     * 与 {@link #getMock()} 一致，直接查询数据库，不走本地缓存。
+     * 未配置、配置非数字或小于等于 0 时不睡眠。
+     */
+    private void mockSleep() {
+        String config = sysConfigService.selectConfigByKey(SYS_CONFIG_MOCK_SLEEP_KEY);
+        if (StringUtils.isBlank(config)) {
+            return;
+        }
+        long sleepMs;
+        try {
+            sleepMs = Long.parseLong(config.trim());
+        } catch (NumberFormatException e) {
+            log.error("系统参数 {} 配置非法({})，跳过挡板睡眠", SYS_CONFIG_MOCK_SLEEP_KEY, config);
+            return;
+        }
+        if (sleepMs <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(sleepMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.info("挡板睡眠被中断: sleepMs={}", sleepMs);
+        }
+    }
+
 }
